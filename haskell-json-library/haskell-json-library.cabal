@@ -26,6 +26,8 @@ source-repository head
 library
   exposed-modules:
       Lib
+      Prettify
+      SimpleJSON
   other-modules:
       Paths_haskell_json_library
   autogen-modules:

@@ -1,3 +1,18 @@
+module SimpleJSON
+    (
+      JValue(..)
+    , getString
+    , getNumber
+    , getBool
+    , getObject
+    , getArray
+    , isNull
+    , renderJValue
+    , putJValue
+    ) where
+
+import Data.List (intercalate)
+
 -- Aqui vou iniciar criando um tipo algébrico Jvalue que vai representar o valor do Json
 -- Como ele pode ser um tipo OU outro, então vamos usar o  '|' 
 
@@ -10,7 +25,7 @@ data JValue = JString String
               deriving (Eq, Ord, Show)
 
 --Funções Auxiliares 
-renderObj :: [(String, JValue)] -> String 
+renderObj :: (String, JValue) -> String 
 renderObj (key, value) = "\""  ++ key ++ "\":" ++ renderJValue value
 
 -- Funções Acessoras
@@ -62,7 +77,7 @@ renderJValue (JArray arr) =
         "[" ++ juntandoValues ++ "]" 
 renderJValue (JObject obj) = 
     let 
-        valueToString = renderObj obj 
+        valueToString = map renderObj obj 
         juntandoValues = intercalate  "," valueToString
     in 
         "{" ++ juntandoValues ++ "}"
