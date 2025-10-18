@@ -9,13 +9,13 @@ module SimpleJSON
     , isNull
     , renderJValue
     , putJValue
+    , prettyJValue
     ) where
 
-import Data.List (intercalate)
+import Prelude hiding ((<>))
+import Prettify
 
--- Aqui vou iniciar criando um tipo algébrico Jvalue que vai representar o valor do Json
--- Como ele pode ser um tipo OU outro, então vamos usar o  '|' 
-
+-- Definição do Tipo de Dado
 data JValue = JString String
             | JNumber Double
             | JBool Bool
@@ -24,65 +24,70 @@ data JValue = JString String
             | JArray [JValue]
               deriving (Eq, Ord, Show)
 
---Funções Auxiliares 
-renderObj :: (String, JValue) -> String 
-renderObj (key, value) = "\""  ++ key ++ "\":" ++ renderJValue value
+-- Funções para Pretty Printing
+string :: String -> Doc
+string s = text ("\"" ++ s ++ "\"")
 
--- Funções Acessoras
--- Agora vou focar nas funções usando Patter Maching (acho que é assim que se escreve kk) para "pegar" e verificar os dados 
--- 1. Função isNull
-isNull :: JValue -> Bool 
-isNull JNull = True 
-isNull _ = False  
+prettyJValue :: JValue -> Doc
+prettyJValue (JString s)   = string s
+prettyJValue (JNumber n)   = double n
+prettyJValue (JBool True)  = text "true"
+prettyJValue (JBool False) = text "false"
+prettyJValue JNull         = text "null"
+prettyJValue (JArray ary)  = series '[' ']' prettyJValue ary
+prettyJValue (JObject obj) = series '{' '}' field obj
+    where field (name, val) = string name <> text ": " <> prettyJValue val
 
--- 2. Função getString 
+series :: Char -> Char -> (a -> Doc) -> [a] -> Doc
+series open close item xs =
+    group (
+        char open <>
+        nest 4 (
+            line <>
+            vcat (punctuate (char ',') (map item xs))
+        ) <>
+        line <>
+        char close
+    )
+
+vcat :: [Doc] -> Doc
+vcat = foldr (\d acc -> d <> line <> acc) empty
+
+punctuate :: Doc -> [Doc] -> [Doc]
+punctuate _ [] = []
+punctuate _ [d] = [d]
+punctuate p (d:ds) = (d <> p) : punctuate p ds
+
+-- Funções gets
 getString :: JValue -> Maybe String
-getString (JString s) = Just s 
-getString _ = Nothing 
+getString (JString s) = Just s
+getString _ = Nothing
 
---3. Função getNumber
-getNumber :: JValue -> Maybe Double 
-getNumber (JNumber n) = Just n 
+getNumber :: JValue -> Maybe Double
+getNumber (JNumber n) = Just n
 getNumber _ = Nothing
 
---4. Função getBool 
-getBool :: JValue -> Maybe Bool 
-getBool (JBool b) = Just b 
+getBool :: JValue -> Maybe Bool
+getBool (JBool b) = Just b
 getBool _ = Nothing
 
---5. Função getObject 
 getObject :: JValue -> Maybe [(String, JValue)]
 getObject (JObject obj) = Just obj
 getObject _ = Nothing
 
---6. Função getArray 
 getArray :: JValue -> Maybe [JValue]
 getArray (JArray arr) = Just arr
 getArray _ = Nothing
 
+isNull :: JValue -> Bool
+isNull JNull = True
+isNull _ = False
 
--- Renderizando Cada data dado no Json 
+-- Função de Renderização Compacta (Pura)
+renderJValue :: JValue -> String
+renderJValue = compact . prettyJValue
 
-renderJValue :: JValue -> String 
-renderJValue (JString s) = "\"" ++ s ++ "\""
-renderJValue (JNumber n) = show n 
-renderJValue (JBool True) = "true"  
-renderJValue (JBool False) = "false" 
-renderJValue JNull = "null" 
-renderJValue (JArray arr) = 
-    let 
-        valueToString = map renderJValue arr 
-        juntandoValues = intercalate "," valueToString
-    in 
-        "[" ++ juntandoValues ++ "]" 
-renderJValue (JObject obj) = 
-    let 
-        valueToString = map renderObj obj 
-        juntandoValues = intercalate  "," valueToString
-    in 
-        "{" ++ juntandoValues ++ "}"
-
-
--- Código Impuro
-putJValue :: JValue -> IO ()  -- nesse caso é impura pois irá interagir com o mundo externo (já que ela irá ler a entrada pelo teclado.... )
+-- Função de Impressão (Impura)
+putJValue :: JValue -> IO ()
 putJValue v = putStrLn (renderJValue v)
+

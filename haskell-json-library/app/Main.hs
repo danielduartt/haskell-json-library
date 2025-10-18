@@ -1,9 +1,11 @@
-module Main (main) where
-import SimpleJSON 
+
+-- Bibliotecas
+import SimpleJSON
+import Prettify
 
 meuDocumento :: JValue
 meuDocumento = JObject [
-    ("nome", JString "Daniel"),
+    ("nome", JString "Daniel Duarte"),
     ("idade", JNumber 23),
     ("programador", JBool True),
     ("linguagens", JArray [
@@ -14,10 +16,15 @@ meuDocumento = JObject [
     ("contato", JNull)
   ]
 
+-- Função principal do programa
 main :: IO ()
 main = do
   putStrLn "--- Teste da Biblioteca SimpleJSON ---"
-  putStrLn "\nA renderizar o seguinte documento de exemplo:"
+  
+  putStrLn "\n--- Saída Compacta ---"
   putJValue meuDocumento
-  putStrLn "\n\n--- Fim do Teste ---"
-
+  
+  putStrLn "\n--- Saída Estilizada ---"
+  putStrLn (pretty 40 (prettyJValue meuDocumento))
+    
+  putStrLn "\n--- Fim do Teste ---"
